@@ -81,7 +81,7 @@ class PublicBookingTestCase(IntegrationTestCase):
 		from kamra.booking_slugs import slugify
 		frappe.form_dict.property = slugify(frappe.db.get_value("Property", self.property, "property_name"))
 		try:
-			page = _with_meta(shell, "/kamra/book")
+			page = _with_meta(shell, "/book")
 		finally:
 			frappe.form_dict.pop("property", None)
 		self.assertIn("<title>Sea View Inn</title>", page)
@@ -92,8 +92,8 @@ class PublicBookingTestCase(IntegrationTestCase):
 		self.assertIn('<html lang="es">', page)
 		from kamra.public_api import _public_locale
 		self.assertEqual(_public_locale(self.property)["default_language"], "es")
-		self.assertIn("noindex", _with_meta(shell, "/kamra/folio/F-1"))
-		self.assertIn("noindex", _with_meta(shell, "/kamra/checkin/abc"))
+		self.assertIn("noindex", _with_meta(shell, "/folio/F-1"))
+		self.assertIn("noindex", _with_meta(shell, "/checkin/abc"))
 
 	def test_tracking_ids_are_saved_and_shown_to_the_booking_page(self):
 		doc = frappe.get_doc("Property", self.property)

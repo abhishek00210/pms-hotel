@@ -13,14 +13,14 @@ app_logo_url = "/assets/kamra/nexus-mark.svg"
 app_icon = "octicon octicon-home"
 app_color = "#6539cd"
 
-# The product UI is the React SPA at /kamra; surface it in the Apps launcher
+# The product UI is the React SPA at the site root; surface it in the Apps launcher
 # (and the /apps grid) so users land on it instead of the Desk.
 add_to_apps_screen = [
 	{
 		"name": "kamra",
 		"logo": "/assets/kamra/nexus-mark.svg",
 		"title": "PMS Nexus",
-		"route": "/kamra",
+		"route": "/",
 	}
 ]
 
@@ -134,29 +134,127 @@ kamra_localization = {
 
 # Served single-page app
 # -----------------------
-# The React front-end mounts at /kamra and owns all client-side routes
-# (front desk, booking engine, housekeeping, self check-in). The `kamra` www
-# page (kamra/www/kamra.py) serves the built shell with the CSRF token
-# injected; every deep link falls through to it so browser refresh works.
-website_route_rules = [
-	{"from_route": "/kamra/<path:app_path>", "to_route": "kamra"},
+# The React front-end is served from the site root (/setup, /reservations,
+# /book, ...) and owns all client-side routes. The `kamra` www page
+# (kamra/www/kamra.py) serves the built shell with the CSRF token injected;
+# every top-level SPA path below falls through to it so a browser refresh
+# works. Keep this list in step with the routes in frontend/src/App.tsx and
+# SPA_ROUTES in kamra/www/nexus-sw.min.js (test_spa_routes checks both).
+SPA_ROUTES = [
+	"accounting-export",
+	"activity",
+	"agents",
+	"all-properties",
+	"allowance-voucher",
+	"allowances",
+	"apps",
+	"arrivals",
+	"assistant",
+	"balance-sheet",
+	"banquet",
+	"banquet-catalogue",
+	"banquet-diary",
+	"banquet-month",
+	"banquet-registers",
+	"billing",
+	"book",
+	"booking-settings",
+	"calendar",
+	"cancelled",
+	"cash-forecast",
+	"cashier",
+	"channel-manager",
+	"channels",
+	"checkin",
+	"companies",
+	"crs",
+	"dashboard",
+	"departures",
+	"developers",
+	"end-of-day",
+	"events",
+	"experiences",
+	"finish-setup",
+	"floors",
+	"folio-history",
+	"go-live",
+	"grc",
+	"group-quote",
+	"groups",
+	"guardrails",
+	"guests",
+	"health",
+	"hk",
+	"hk-room-assets",
+	"housekeeping",
+	"housekeeping-board",
+	"ical-sync",
+	"in-house",
+	"ingredients",
+	"inventory",
+	"kitchen",
+	"laundry",
+	"ledgers",
+	"login",
+	"long-stay",
+	"lost-found",
+	"marketplace",
+	"meal-plans",
+	"menu",
+	"menu-items",
+	"night-audit",
+	"ops-sla",
+	"ota-mappings",
+	"outlets",
+	"owner",
+	"packages",
+	"payables",
+	"pos",
+	"pos-dashboard",
+	"printers",
+	"profit-and-loss",
+	"rate-calendar",
+	"rate-plans",
+	"rate-restrictions",
+	"reason-codes",
+	"receivables",
+	"recreation",
+	"reports",
+	"reservations",
+	"revenue-reports",
+	"room-assets",
+	"room-blocks",
+	"room-board",
+	"room-types",
+	"rooms",
+	"seasons",
+	"settings",
+	"setup",
+	"shifts",
+	"stay",
+	"tape",
+	"tickets",
+	"transaction-codes",
+	"travel-agents",
+	"trip",
+	"unit-owners",
+	"update-password",
+	"venue-calendar",
+	"venues",
+	"voids-allowances",
+	"vouchers",
+	"whatsapp",
 ]
 
-# Clean, shareable guest URLs redirect into the SPA's routes.
+website_route_rules = [
+	*({"from_route": f"/{r}", "to_route": "kamra"} for r in SPA_ROUTES),
+	*({"from_route": f"/{r}/<path:app_path>", "to_route": "kamra"} for r in SPA_ROUTES),
+]
+
 website_redirects = [
-	{"source": r"/book$", "target": "/kamra/book"},
-	{"source": r"/book/(.*)", "target": r"/kamra/book/\1"},
-	{"source": r"/stay$", "target": "/kamra/stay"},
-	{"source": r"/stay/(.*)", "target": r"/kamra/stay/\1"},
-	{"source": r"/hk$", "target": "/kamra/hk"},
-	{"source": r"/checkin/(.*)", "target": r"/kamra/checkin/\1"},
-	# Frappe password-reset emails land on /update-password?key=… — keep the key
-	# and show Kamra's own set-password screen instead of Desk's HTML form.
-	{
-		"source": r"/update-password$",
-		"target": "/kamra/update-password",
-		"forward_query_parameters": True,
-	},
+	# Old /kamra/... links (bookmarks, emails sent before the move) keep working.
+	{"source": r"/kamra/?", "target": "/", "forward_query_parameters": True},
+	{"source": r"/kamra/(.*)", "target": r"/\1", "forward_query_parameters": True},
 ]
 
 # Each item in the list will be shown as an app in the apps page

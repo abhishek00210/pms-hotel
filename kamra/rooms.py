@@ -1,6 +1,6 @@
 """Rooms - one place to see and manage every room.
 
-The Rooms screen (/kamra/room-board) reads from here: a board of every
+The Rooms screen (/room-board) reads from here: a board of every
 room with what is happening in it today, one room's full story (status,
 current stay, the next weeks, who stayed, who cleaned, tickets, moves)
 and per-room numbers (most used, least sold, revenue, out-of-order days,
