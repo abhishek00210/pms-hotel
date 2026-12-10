@@ -1,0 +1,28 @@
+{
+  "name": "PMS Nexus",
+  "short_name": "PMS Nexus",
+  "description": "PMS Nexus by AU Nexus - front desk, housekeeping and billing.",
+  "start_url": "/kamra",
+  "scope": "/kamra",
+  "display": "standalone",
+  "background_color": "#f6f8f7",
+  "theme_color": "#f6f8f7",
+  "icons": [
+    {
+      "src": "/assets/kamra/frontend/nexus-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/kamra/frontend/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/kamra/frontend/apple-touch-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

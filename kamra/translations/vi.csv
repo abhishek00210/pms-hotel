@@ -1,0 +1,124 @@
+"Marketing consent is changed from the guest profile, the booking page or a STOP / START reply.","Sự đồng ý nhận tin tiếp thị được thay đổi từ hồ sơ khách, trang đặt phòng hoặc khi khách trả lời STOP / START."
+Stolen / Damaged Items,Đồ bị mất cắp / hư hỏng
+This guest has no phone number on file.,Khách này chưa có số điện thoại trong hồ sơ.
+This guest has not agreed to marketing messages.,Khách này chưa đồng ý nhận tin nhắn tiếp thị.
+You will get offers from {0} on WhatsApp. Reply STOP at any time to opt out.,Bạn sẽ nhận ưu đãi từ {0} qua WhatsApp. Trả lời STOP bất cứ lúc nào để hủy đăng ký.
+You will no longer get offers from {0}. Booking and stay messages continue. Reply START to opt in again.,Bạn sẽ không còn nhận ưu đãi từ {0}. Tin nhắn về đặt phòng và kỳ lưu trú vẫn tiếp tục. Trả lời START để đăng ký lại.
+AI Provider,Nhà cung cấp AI
+"Your AI provider will act as {0}, within your role. Prices, taxes and availability stay in PMS Nexus. Every action is recorded under your name in the Activity log.","Nhà cung cấp AI của bạn sẽ thao tác với tư cách {0}, trong phạm vi vai trò của bạn. Giá, thuế và tình trạng phòng vẫn nằm trong PMS Nexus. Mọi thao tác đều được ghi dưới tên bạn trong nhật ký Hoạt động."
+{0} bill from {1},Hóa đơn {0} từ {1}
+{0} to {1},{0} đến {1}
+Billed this month,Đã lập hóa đơn trong tháng này
+Bills this month,Hóa đơn trong tháng này
+Brought forward,Số dư chuyển sang
+"Each bill above is a tax invoice of its own; this is a summary of the month, not a tax invoice. Taxable value and tax show where the whole invoice is on this account.","Mỗi hóa đơn ở trên là một hóa đơn thuế riêng; đây là bản tóm tắt của tháng, không phải hóa đơn thuế. Giá trị chịu thuế và thuế hiển thị khi toàn bộ hóa đơn nằm trên tài khoản này."
+Monthly bill,Hóa đơn tháng
+No such account.,Không có tài khoản này.
+Paid this month,Đã thanh toán trong tháng này
+Payments this month,Khoản thanh toán trong tháng này
+"Pick a month, like 2026-10.","Chọn một tháng, ví dụ 2026-10."
+Taxable value,Giá trị chịu thuế
+"Your bill for {0} is attached: {1} billed, {2} due.","Hóa đơn của bạn cho {0} được đính kèm: đã lập hóa đơn {1}, còn phải trả {2}."
+Balance due,Số tiền phải trả
+Your AI key is out of credit. Top it up with your provider or change the key in Settings > AI assistant.,Khóa AI của bạn đã hết hạn mức. Hãy nạp thêm với nhà cung cấp hoặc đổi khóa trong Cài đặt > Trợ lý AI.
+Sells alcohol,Có bán đồ uống có cồn
+"Off for a dry property: every alcohol field, tick box and label is hidden, in every language. Nothing posted before changes.","Tắt cho cơ sở không phục vụ rượu bia: mọi trường, ô đánh dấu và nhãn liên quan đến đồ uống có cồn đều bị ẩn, ở mọi ngôn ngữ. Những gì đã ghi sổ trước đó không thay đổi."
+Extend unchecked-out departures one night,Gia hạn một đêm cho các khách đi chưa trả phòng
+"On: a guest still Checked In past their departure date is extended by one night when the audit runs, and that night is posted like any other. A stay that can't be extended (the room is booked) stays on the checklist.","Bật: khách vẫn ở trạng thái Đã nhận phòng sau ngày đi sẽ được gia hạn thêm một đêm khi kiểm toán chạy, và đêm đó được ghi sổ như mọi đêm khác. Kỳ lưu trú không thể gia hạn (phòng đã có người đặt) vẫn nằm trong danh sách kiểm tra."
+The guest owes {0} - nothing is due back to refund.,Khách còn nợ {0} - không có khoản nào cần hoàn lại.
+Only {0} is due back to the guest - can't refund more than that.,Chỉ có {0} cần hoàn lại cho khách - không thể hoàn nhiều hơn số đó.
+Room type code {0} is already used at this property.,Mã loại phòng {0} đã được dùng tại cơ sở này.
+There are no room nights on this bill yet. A discount comes off posted nights: give it after night audit or at check-out.,Hóa đơn này chưa có đêm phòng nào. Giảm giá được trừ vào các đêm đã ghi sổ: hãy giảm giá sau kiểm toán đêm hoặc khi trả phòng.
+Enter a discount above zero.,Nhập mức giảm giá lớn hơn 0.
+A discount can't be more than 100%.,Giảm giá không được vượt quá 100%.
+The discount is more than the room nights on the bill ({0}).,Mức giảm giá lớn hơn tiền các đêm phòng trên hóa đơn ({0}).
+"This folio is settled - give the discount on the guest's open folio, or cancel the invoice first.","Folio này đã được thanh toán - hãy giảm giá trên folio đang mở của khách, hoặc hủy hóa đơn trước."
+"Pick a percent or an amount, per night or for the stay.","Chọn phần trăm hoặc số tiền, theo đêm hoặc cho cả kỳ lưu trú."
+Promo code {0} is already on this stay.,Mã khuyến mãi {0} đã được áp dụng cho kỳ lưu trú này.
+Discount {0}%,Giảm giá {0}%
+Discount {0} per night,Giảm giá {0} mỗi đêm
+A discount needs a reason - it goes on the record.,Giảm giá cần có lý do - lý do được ghi vào hồ sơ.
+Monthly,Hằng tháng
+Revenue by department,Doanh thu theo bộ phận
+Department,Bộ phận
+"Rooms, each outlet, banquets and each minor department (laundry, spa, taxi...), as on the night audit report.","Phòng, từng điểm bán, tiệc và từng bộ phận phụ (giặt là, spa, taxi...), như trên báo cáo kiểm toán đêm."
+Food and beverage on folios,Đồ ăn và đồ uống trên folio
+Meal plans and minibar,Gói ăn và minibar
+Banquets,Tiệc
+Misc,Khác
+Early Check-in,Nhận phòng sớm
+Late Checkout,Trả phòng muộn
+Early Departure,Rời đi sớm
+Cleaning Fee,Phí dọn dẹp
+Extra Guests,Khách thêm
+Pet Charge,Phí thú cưng
+Bills paid,Hóa đơn đã thanh toán
+{0} bill(s) for this stay are not on the guest's bill yet: {1}. Post them to the room or settle them before check-out.,{0} hóa đơn của kỳ lưu trú này chưa có trên hóa đơn của khách: {1}. Ghi vào phòng hoặc thanh toán trước khi trả phòng.
+Bills still open,Hóa đơn vẫn đang mở
+Use Check out to check a guest out: it makes sure every bill is cleared first.,Dùng Trả phòng để trả phòng cho khách: thao tác này bảo đảm mọi hóa đơn đã được xử lý trước.
+Check out,Trả phòng
+Discounts and allowances,Giảm giá và giảm trừ
+A price cannot be below zero.,Giá không được nhỏ hơn 0.
+{0} has no buying unit.,{0} không có đơn vị mua.
+A buying unit must hold more than zero {0}.,Một đơn vị mua phải chứa nhiều hơn 0 {0}.
+The buying unit of {0} changed. Close the window and open it again.,Đơn vị mua của {0} đã thay đổi. Hãy đóng cửa sổ và mở lại.
+The unit of {0} changed. Close the window and open it again.,Đơn vị của {0} đã thay đổi. Hãy đóng cửa sổ và mở lại.
+Give a buying unit both a name and how many {0} it holds.,Nhập cả tên đơn vị mua và số {0} mà nó chứa.
+"{0} already has stock history or is on a recipe, so its unit stays {1}.","{0} đã có lịch sử kho hoặc có trong công thức, nên đơn vị vẫn là {1}."
+Pick a date and time.,Chọn ngày và giờ.
+A stock entry cannot be dated in the future.,Không thể ghi kho với ngày trong tương lai.
+A reason is required to cancel.,Cần có lý do để hủy.
+Stock entry not found.,Không tìm thấy bản ghi kho.
+This entry is already cancelled.,Bản ghi này đã bị hủy.
+"Only deliveries, stock takes and wastage can be cancelled.","Chỉ có thể hủy phiếu nhập, kiểm kê và hao hụt."
+{0} tracks its own stock: its recipe is that one item. Stop tracking to change it.,{0} theo dõi tồn kho riêng: công thức chỉ gồm mặt hàng đó. Ngừng theo dõi để thay đổi.
+{0} has a recipe. Delete the recipe first.,{0} đã có công thức. Hãy xóa công thức trước.
+{0} already tracks its own stock.,{0} đã theo dõi tồn kho riêng.
+An ingredient called {0} already exists. Pick it instead.,Đã có nguyên liệu tên {0}. Hãy chọn nguyên liệu đó.
+Tracking stock also needs the right to manage stock.,Theo dõi tồn kho còn cần quyền quản lý kho.
+Given back as,Hoàn bằng
+POS refunds,Hoàn tiền POS
+Refunded by,Người hoàn tiền
+"Payment details are set by the till, not by editing the bill.","Thông tin thanh toán do quầy thu ghi, không sửa trên hóa đơn."
+"Refunds are made at the till, and are never edited or deleted.",Hoàn tiền thực hiện tại quầy và không bao giờ sửa hay xóa.
+"This bill has a refund, so its payment mode can't change.",Hóa đơn này đã hoàn tiền nên không đổi được hình thức thanh toán.
+Correct this on the room's bill at the desk.,Hãy sửa trên hóa đơn phòng tại quầy lễ tân.
+Only a bill paid at the outlet can be refunded.,Chỉ hoàn được hóa đơn đã thanh toán tại điểm bán.
+"This bill has no payment record, so it can't be refunded here.",Hóa đơn này không có bản ghi thanh toán nên không hoàn được ở đây.
+Nothing is left to refund on this bill.,Hóa đơn này không còn gì để hoàn.
+The amount must be above zero.,Số tiền phải lớn hơn 0.
+You can refund up to {0}.,Bạn có thể hoàn tối đa {0}.
+That line is not on this bill.,Dòng đó không có trên hóa đơn này.
+Pick at least one item.,Chọn ít nhất một món.
+Only {0} of {1} left to refund.,Chỉ còn {0} {1} để hoàn.
+"Refund the whole bill, chosen items, or an amount.","Hoàn cả hóa đơn, món đã chọn hoặc một số tiền."
+{0} can't go back to stock.,{0} không thể nhập lại kho.
+Pick a refund reason.,Chọn lý do hoàn tiền.
+Say why in the note.,Ghi lý do vào ghi chú.
+An AI agent can never refund.,Tác nhân AI không bao giờ được hoàn tiền.
+Try again from the refund window.,Hãy thử lại từ cửa sổ hoàn tiền.
+Money goes back as {0}.,Tiền được hoàn bằng {0}.
+The amount to give back has changed: it is now {0}. Check it and refund again.,Số tiền hoàn đã thay đổi: hiện là {0}. Hãy kiểm tra rồi hoàn tiền lại.
+This attempt already refunded {0}. Close the window to see it.,Lần thử này đã hoàn {0}. Đóng cửa sổ để xem.
+"{0} already has stock history, so ""Made here"" stays as it is.","{0} đã có lịch sử tồn kho nên mục ""Làm tại chỗ"" được giữ nguyên."
+"Say how much one batch makes, above zero.","Hãy nhập một mẻ làm được bao nhiêu, lớn hơn 0."
+Something made here needs at least one ingredient in its recipe.,Món làm tại chỗ cần ít nhất một nguyên liệu trong công thức.
+"{0} is used to make {1}, so it cannot be made here itself.",{0} được dùng để làm {1} nên bản thân nó không thể là món làm tại chỗ.
+{0} cannot be made from itself.,{0} không thể được làm từ chính nó.
+{0} is made here too. Use only bought ingredients.,{0} cũng là món làm tại chỗ. Chỉ dùng nguyên liệu mua vào.
+{0} recipe(s) use this ingredient. Deactivate it instead.,{0} công thức đang dùng nguyên liệu này. Hãy tắt nó thay vì xóa.
+{0} (in {1}),{0} (trong {1})
+"{0} is made here. Record it with Produce, not as a delivery.","{0} là món làm tại chỗ. Hãy ghi bằng Sản xuất, không ghi như hàng giao đến."
+"Say how much was made, above zero.","Hãy nhập lượng đã làm, lớn hơn 0."
+{0} is not made here.,{0} không phải món làm tại chỗ.
+The recipe of {0} just changed. Try again.,Công thức của {0} vừa thay đổi. Hãy thử lại.
+{0} is made here itself. Take it out of the recipe of {1}.,{0} cũng là món làm tại chỗ. Hãy bỏ nó khỏi công thức của {1}.
+That is too little to take anything from stock.,"Lượng này quá nhỏ, không trừ được gì khỏi kho."
+Every recipe line needs a quantity above zero.,Mỗi dòng công thức cần số lượng lớn hơn 0.
+{0} belongs to another property.,{0} thuộc cơ sở khác.
+"Only deliveries, stock takes, wastage and production batches can be cancelled.","Chỉ có thể hủy phiếu nhập, kiểm kê, hao hụt và mẻ sản xuất."
+A stock entry cannot be dated before {0}.,Bút toán kho không thể ghi ngày trước {0}.
+Room {0} is not in this hotel.,Phòng {0} không thuộc khách sạn này.
+A ticket can only be linked to one in the same hotel.,Phiếu chỉ có thể liên kết với phiếu cùng khách sạn.
+This hotel does not sell day-use stays. Book at least one night.,Khách sạn này không bán lưu trú trong ngày. Hãy đặt ít nhất một đêm.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,Giá thực đơn không thể gồm thuế hoặc phụ phí khi cơ sở này đang bật hóa đơn điện tử: hóa đơn điện tử cộng thuế lên trên từng dòng.

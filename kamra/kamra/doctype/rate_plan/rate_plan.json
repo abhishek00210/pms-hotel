@@ -1,0 +1,207 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "format:{property}-{code}",
+ "creation": "2026-07-04 13:57:41.944631",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "rate_plan_name",
+  "code",
+  "column_break_a",
+  "modifier_type",
+  "modifier_value",
+  "cancellation_policy",
+  "is_default",
+  "disabled",
+  "sb_day_use",
+  "billing_basis",
+  "hourly_rate",
+  "min_hours",
+  "block_hours",
+  "block_rate"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rate_plan_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Rate Plan Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code"
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break",
+   "label": "Column Break A"
+  },
+  {
+   "default": "Percent",
+   "description": "How this plan adjusts the occupancy-computed room total",
+   "fieldname": "modifier_type",
+   "fieldtype": "Select",
+   "label": "Modifier Type",
+   "options": "Percent\nAmount\nAbsolute"
+  },
+  {
+   "description": "-10 = 10% off; 0 = base rate (BAR)",
+   "fieldname": "modifier_value",
+   "fieldtype": "Float",
+   "label": "Modifier Value"
+  },
+  {
+   "fieldname": "cancellation_policy",
+   "fieldtype": "Small Text",
+   "label": "Cancellation Policy"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Is Default"
+  },
+  {
+   "default": "0",
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  },
+  {
+   "fieldname": "sb_day_use",
+   "fieldtype": "Section Break",
+   "label": "Day-use billing",
+   "description": "For same-day stays. Nightly keeps the usual one-night price; Hourly and Block charge from the planned (then actual) times."
+  },
+  {
+   "default": "Nightly",
+   "fieldname": "billing_basis",
+   "fieldtype": "Select",
+   "label": "Day-use billing",
+   "options": "Nightly\nHourly\nBlock",
+   "in_list_view": 1
+  },
+  {
+   "depends_on": "eval:doc.billing_basis==\"Hourly\" || doc.billing_basis==\"Block\"",
+   "description": "Charged per hour on Hourly plans; also used to derive a block rate when Block rate is blank.",
+   "fieldname": "hourly_rate",
+   "fieldtype": "Currency",
+   "label": "Hourly Rate"
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.billing_basis==\"Hourly\" || doc.billing_basis==\"Block\"",
+   "fieldname": "min_hours",
+   "fieldtype": "Float",
+   "label": "Minimum Hours"
+  },
+  {
+   "default": "3",
+   "depends_on": "eval:doc.billing_basis==\"Block\"",
+   "description": "Length of one sellable block (for example 3, 6 or 12 hours).",
+   "fieldname": "block_hours",
+   "fieldtype": "Float",
+   "label": "Block Hours"
+  },
+  {
+   "depends_on": "eval:doc.billing_basis==\"Block\"",
+   "description": "Price of one block. When blank, Hourly Rate × Block Hours is used.",
+   "fieldname": "block_rate",
+   "fieldtype": "Currency",
+   "label": "Block Rate"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-10-30 12:32:21.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Rate Plan",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1,
+   "configure": 1,
+   "quote": 1,
+   "set_rates": 1,
+   "view_rates": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Hotel Admin",
+   "share": 1,
+   "write": 1,
+   "configure": 1,
+   "quote": 1,
+   "set_rates": 1,
+   "view_rates": 1
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Front Desk",
+   "quote": 1,
+   "view_rates": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Revenue Manager",
+   "write": 1,
+   "set_rates": 1,
+   "view_rates": 1
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Kamra Agent",
+   "quote": 1,
+   "set_rates": 1,
+   "view_rates": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "rate_plan_name",
+ "track_changes": 1
+}

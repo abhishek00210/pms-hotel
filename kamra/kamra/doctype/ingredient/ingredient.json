@@ -1,0 +1,212 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "format:ING-{#####}",
+ "creation": "2026-07-16 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "ingredient_name",
+  "category",
+  "column_break_a",
+  "uom",
+  "buy_uom",
+  "buy_size",
+  "cost_per_unit",
+  "gst_rate",
+  "is_active",
+  "unit_locked",
+  "made_section",
+  "is_made",
+  "batch_qty",
+  "recipe"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "ingredient_name",
+   "fieldtype": "Data",
+   "label": "Ingredient",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Data",
+   "label": "Category",
+   "in_list_view": 1,
+   "description": "Produce, Dairy, Dry Goods, Bar - free text, like a menu item's category."
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "length": 16,
+   "default": "kg",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "The one unit stock, recipes, counts and wastage use. It cannot change once the ingredient has stock history or is on a recipe. Buying by the box or sack? Set a buying unit."
+  },
+  {
+   "fieldname": "buy_uom",
+   "fieldtype": "Data",
+   "label": "Buying unit",
+   "length": 16,
+   "description": "Optional, e.g. box or sack."
+  },
+  {
+   "fieldname": "buy_size",
+   "fieldtype": "Float",
+   "label": "Stock units per buying unit"
+  },
+  {
+   "fieldname": "cost_per_unit",
+   "fieldtype": "Currency",
+   "label": "Cost / Unit",
+   "in_list_view": 1,
+   "description": "What one stock unit costs, used for wastage and dish costs. A priced delivery updates it. Indicative only - it does not tie to the books."
+  },
+  {
+   "fieldname": "gst_rate",
+   "fieldtype": "Percent",
+   "label": "Input GST %",
+   "default": "5",
+   "description": "The tax paid on buying this. Claimable as input credit only where the output supply allows it."
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Active",
+   "default": "1"
+  },
+  {
+   "fieldname": "unit_locked",
+   "fieldtype": "Check",
+   "label": "Unit locked",
+   "is_virtual": 1,
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "made_section",
+   "fieldtype": "Section Break",
+   "label": "Made here"
+  },
+  {
+   "fieldname": "is_made",
+   "fieldtype": "Check",
+   "label": "Made here (semi-finished)",
+   "default": "0",
+   "description": "Made in your kitchen from other ingredients, in batches. Its cost is worked out from the recipe, and it cannot be received as a delivery."
+  },
+  {
+   "fieldname": "batch_qty",
+   "fieldtype": "Float",
+   "label": "One batch makes",
+   "depends_on": "eval:doc.is_made",
+   "description": "In the stock unit."
+  },
+  {
+   "fieldname": "recipe",
+   "fieldtype": "Table",
+   "label": "Made from",
+   "options": "Menu Item Ingredient",
+   "depends_on": "eval:doc.is_made",
+   "description": "What one batch uses, from bought ingredients."
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-27 18:08:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Ingredient",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1,
+   "manage_stock": 1,
+   "view_stock": 1,
+   "cancel_stock": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Hotel Admin",
+   "share": 1,
+   "write": 1,
+   "manage_stock": 1,
+   "view_stock": 1,
+   "cancel_stock": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Finance",
+   "share": 1,
+   "write": 1,
+   "manage_stock": 1,
+   "view_stock": 1
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Front Desk",
+   "view_stock": 1
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Kamra Agent",
+   "view_stock": 1
+  },
+  {
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "F&B Manager",
+   "manage_stock": 1,
+   "view_stock": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "ingredient_name",
+ "track_changes": 1
+}

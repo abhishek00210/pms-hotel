@@ -1,0 +1,229 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "format:{property}-{outlet_name}",
+ "creation": "2026-07-04 21:48:59.457487",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "outlet_name",
+  "outlet_type",
+  "column_break_a",
+  "gst_rate",
+  "prices_include_tax",
+  "levy_label",
+  "levy_percent",
+  "levy_taxable",
+  "prices_include_levy",
+  "disabled",
+  "kot_mode",
+  "logo",
+  "receipt_design",
+  "print_barcode",
+  "tables",
+  "waiters"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "outlet_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Outlet Name",
+   "reqd": 1
+  },
+  {
+   "default": "Restaurant",
+   "fieldname": "outlet_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Outlet Type",
+   "options": "Restaurant\nRoom Service\nBar\nSpa\nShop\nOther"
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break",
+   "label": "Column Break A"
+  },
+  {
+   "default": "5",
+   "fieldname": "gst_rate",
+   "fieldtype": "Percent",
+   "label": "GST %"
+  },
+  {
+   "default": "0",
+   "fieldname": "prices_include_tax",
+   "fieldtype": "Check",
+   "label": "Menu prices include tax",
+   "description": "On: your menu prices already contain the tax and PMS Nexus backs it out. Bills already started keep their prices."
+  },
+  {
+   "description": "The name printed on the bill, e.g. Service charge. Empty means Service charge.",
+   "fieldname": "levy_label",
+   "fieldtype": "Data",
+   "label": "Levy Name"
+  },
+  {
+   "default": "0",
+   "description": "A percentage added to every bill at this outlet, after any discount (a service charge). 0 means none.",
+   "fieldname": "levy_percent",
+   "fieldtype": "Percent",
+   "label": "Levy Amount %"
+  },
+  {
+   "default": "1",
+   "description": "On: the tax is charged on the bill plus the levy. Off: the tax is charged on the bill only.",
+   "fieldname": "levy_taxable",
+   "fieldtype": "Check",
+   "label": "Tax applies to the levy"
+  },
+  {
+   "default": "0",
+   "fieldname": "prices_include_levy",
+   "fieldtype": "Check",
+   "label": "Menu prices include the levy",
+   "description": "On: your menu prices already contain the levy and PMS Nexus backs it out. Bills already started keep their prices."
+  },
+  {
+   "default": "0",
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  },
+  {
+   "default": "Use F&B setting",
+   "fieldname": "kot_mode",
+   "fieldtype": "Select",
+   "label": "KOT on send",
+   "options": "Use F&B setting\nAuto-accept and print\nKitchen presses Start",
+   "description": "Auto-accept and print: sending an order prints the KOT and shows it on the kitchen display as started. Kitchen presses Start: the pass accepts each ticket and each till chooses whether to print. Use F&B setting follows Settings > F&B."
+  },
+  {
+   "description": "Printed at the top of this outlet's bills, at a fixed small size to save paper. Black on white, PNG, 512px+ looks best.",
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Receipt Logo"
+  },
+  {
+   "default": "Columns",
+   "description": "How the items print on the bill: Columns (Item, Qty, Rate and Amt) or Stacked (name on its own line, then quantity x rate and the amount).",
+   "fieldname": "receipt_design",
+   "fieldtype": "Select",
+   "label": "Receipt Design",
+   "options": "Columns\nStacked"
+  },
+  {
+   "default": "1",
+   "description": "Print a barcode of the order number at the bottom of this outlet's bills.",
+   "fieldname": "print_barcode",
+   "fieldtype": "Check",
+   "label": "Print Barcode"
+  },
+  {
+   "fieldname": "tables",
+   "fieldtype": "Small Text",
+   "label": "Tables",
+   "description": "One table name per line (T1, T2, Patio 1…). Powers the table map in the POS."
+  },
+  {
+   "fieldname": "waiters",
+   "fieldtype": "Table",
+   "label": "Waiters",
+   "options": "POS Outlet Waiter",
+   "description": "Staff the till offers in its Waiter box. No login needed. Untick Active when someone leaves; past bills keep the name."
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-29 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "POS Outlet",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1,
+   "manage_waiters": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Hotel Admin",
+   "share": 1,
+   "write": 1,
+   "manage_waiters": 1
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Front Desk"
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Finance",
+   "write": 1,
+   "manage_waiters": 1
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Kamra Agent"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Night Auditor"
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "role": "F&B Manager",
+   "manage_waiters": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "outlet_name",
+ "track_changes": 1
+}

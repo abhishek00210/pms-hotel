@@ -1,0 +1,13 @@
+PMS Nexus
+Copyright 2026 AU Nexus
+
+This product is based on Kamra PMS (https://github.com/Kamra-PMS/kamra-pms),
+Copyright 2026 HeyKoala and contributors, licensed under the Apache License,
+Version 2.0 (see license.txt).
+
+AU Nexus changed the branding (name, colours, logo, icons and user-facing
+text), set Kamra's telemetry, update check, Connect hub and enquiry emails to
+off by default, and removed links to Kamra's website and documentation.
+
+"Kamra", "Kamra PMS" and the Kamra mark are not part of the Apache License;
+see TRADEMARK.md. PMS Nexus is not endorsed by the Kamra project.
