@@ -18,6 +18,9 @@ BASE_DOMAIN="${NEXUS_BASE_DOMAIN:-pms.aunexus.in}"
 CONTAINER="${NEXUS_BACKEND_CONTAINER:-kamra-backend-1}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROVISION="$HERE/hotel_provision.py"
+# Per-hotel HTTPS certificates: on when hotel-tls.sh has been set up here.
+TLS="$HERE/hotel-tls.sh"
+tls_enabled() { [ -x "$TLS" ] && [ -d "${NEXUS_NGINX_HOTELS_DIR:-/etc/nginx/pms-nexus-hotels}" ]; }
 MIN_PASSWORD_LEN=10
 
 # Addresses nobody may take (system names, our own subdomains).
@@ -79,7 +82,13 @@ case "$cmd" in
     export NEXUS_DB_ROOT_PASSWORD NEXUS_ADMIN_PASSWORD
     unset pw pw2
     echo "Creating $site (about 2-3 minutes)…"
-    run_provision
+    run_provision | tee /dev/stderr | grep '^NEXUS_RESULT {"ok": true' >/dev/null \
+      || die "creating $site failed"
+    if tls_enabled; then
+      # A failed certificate is not fatal: the *.pms wildcard block still
+      # serves the hotel; run `hotel-tls.sh issue $site` again later.
+      "$TLS" issue "$site" || echo "warning: no own certificate for $site yet" >&2
+    fi
     ;;
   delete)
     [ $# -eq 1 ] || die "usage: hotel.sh delete <address>"
@@ -93,6 +102,7 @@ case "$cmd" in
     NEXUS_DB_ROOT_PASSWORD="$(sed -n 's/^DB_PASSWORD=//p' "$ENVFILE" | head -1)"
     export NEXUS_DB_ROOT_PASSWORD
     run_provision
+    if tls_enabled; then "$TLS" remove "$site" || true; fi
     # Web workers keep a deleted site's settings in memory (502 until they
     # restart). HUP makes gunicorn replace its workers gracefully: no downtime
     # for the other hotels.
