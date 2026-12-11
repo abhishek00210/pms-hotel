@@ -33,6 +33,8 @@ def create():
 		out(ok=False, error=f"site {site} already exists")
 		sys.exit(2)
 
+	# Same as `bench new-site`: init in new-site mode before creating it.
+	frappe.init(site, new_site=True)
 	_new_site(
 		None,
 		site,
@@ -94,11 +96,13 @@ def delete():
 	if not os.path.exists(os.path.join(site, "site_config.json")):
 		out(ok=False, error=f"site {site} not found")
 		sys.exit(2)
-	# Takes a full backup first (no_backup=False), then archives the site
-	# folder under archived_sites/ and drops its database.
+	# Takes a full backup first (no_backup=False), then moves the site folder
+	# (backup included) to sites/.archived and drops its database. That folder
+	# is on the sites volume, so it survives container restarts.
 	_drop_site(
 		site,
 		db_root_password=os.environ["NEXUS_DB_ROOT_PASSWORD"],
+		archived_sites_path=os.path.abspath(".archived"),
 		force=False,
 		no_backup=False,
 	)

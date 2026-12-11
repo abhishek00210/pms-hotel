@@ -93,6 +93,11 @@ case "$cmd" in
     NEXUS_DB_ROOT_PASSWORD="$(sed -n 's/^DB_PASSWORD=//p' "$ENVFILE" | head -1)"
     export NEXUS_DB_ROOT_PASSWORD
     run_provision
+    # Web workers keep a deleted site's settings in memory (502 until they
+    # restart). HUP makes gunicorn replace its workers gracefully: no downtime
+    # for the other hotels.
+    docker kill -s HUP "$CONTAINER" >/dev/null
+    echo "Backup kept in sites/.archived/$site/private/backups"
     ;;
   list)
     export NEXUS_ACTION=list
