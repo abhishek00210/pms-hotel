@@ -642,3 +642,9 @@ auth_hooks = [
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+# PMS Nexus Cloud: a hosted hotel's plan limits how many rooms it can add.
+doc_events.setdefault("Room", {})
+_room_before = doc_events["Room"].get("before_insert")
+doc_events["Room"]["before_insert"] = ([_room_before] if isinstance(_room_before, str) else (_room_before or [])) + [
+	"kamra.subscription.check_room_limit"]

@@ -48,3 +48,29 @@ class TestSubscriptionState(UnitTestCase):
 
 	def test_bad_date_does_not_lock_the_hotel(self):
 		self.assertFalse(plan(nexus_status="trial", nexus_trial_ends="not-a-date")["read_only"])
+
+
+class TestBillingLink(UnitTestCase):
+	def test_link_is_signed_for_this_site(self):
+		import hashlib, hmac
+		from urllib.parse import parse_qs, urlsplit
+		with patch.dict(frappe.conf, {"nexus_billing_key": "k" * 64}), \
+				patch.object(frappe, "get_roles", return_value=["Hotel Admin"]):
+			url = subscription.billing_link()
+		q = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+		self.assertEqual(q["site"], frappe.local.site)
+		want = hmac.new(b"k" * 64, f"billing:{q['site']}:{q['exp']}".encode(), hashlib.sha256).hexdigest()
+		self.assertEqual(q["sig"], want)
+
+	def test_staff_cannot_open_billing(self):
+		with patch.dict(frappe.conf, {"nexus_billing_key": "k"}), \
+				patch.object(frappe, "get_roles", return_value=["Front Desk"]):
+			self.assertRaises(frappe.PermissionError, subscription.billing_link)
+
+	def test_room_limit(self):
+		with patch.dict(frappe.conf, {"nexus_status": "active", "nexus_max_rooms": 2}), \
+				patch.object(frappe.db, "count", return_value=2):
+			self.assertRaises(frappe.ValidationError, subscription.check_room_limit, None)
+		with patch.dict(frappe.conf, {"nexus_status": "active", "nexus_max_rooms": 0}), \
+				patch.object(frappe.db, "count", return_value=500):
+			subscription.check_room_limit(None)  # 0 = unlimited

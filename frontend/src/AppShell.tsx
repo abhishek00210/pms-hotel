@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
-import {
+import { CreditCard,
   ChevronDown,
   Globe,
   IndianRupee,
@@ -31,7 +31,7 @@ import {
   type AppNavItem,
 } from "./lib/apps"
 import ConnectedAppIcon from "./components/ConnectedAppIcon"
-import {
+import { openBilling, planFlags,
   call,
   enabledModules,
   getCurrentProperty,
@@ -227,6 +227,20 @@ function AccountMenu({
             <SettingsIcon className="size-4 shrink-0 text-zinc-500" aria-hidden />
             {t("Settings")}
           </button>
+          {planFlags.manage ? (
+            <button
+              type="button"
+              role="menuitem"
+              className={itemCls}
+              onClick={() => {
+                setOpen(false)
+                void openBilling()
+              }}
+            >
+              <CreditCard className="size-4 shrink-0 text-zinc-500" aria-hidden />
+              {t("Plans & Billing")}
+            </button>
+          ) : null}
           <button
             type="button"
             role="menuitem"

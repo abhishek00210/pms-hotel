@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { call, planFlags } from "../lib/api"
+import { call, openBilling, planFlags } from "../lib/api"
 import { useT } from "../lib/i18n"
 
 /** PMS Nexus Cloud: trial / plan strip for hosted hotels. Self-hosted sites
@@ -13,6 +13,7 @@ export interface PlanState {
   days_left?: number | null
   trial_ends?: string | null
   choose_plan_url?: string
+  can_manage?: boolean
 }
 
 export default function PlanBanner() {
@@ -25,6 +26,7 @@ export default function PlanBanner() {
       call<PlanState>("kamra.subscription.status")
         .then((s) => {
           planFlags.readOnly = s.read_only
+          planFlags.manage = !!(s.hosted && s.can_manage)
           if (alive) setPlan(s)
         })
         .catch(() => undefined)
@@ -40,19 +42,22 @@ export default function PlanBanner() {
   }, [])
 
   if (!plan?.hosted) return null
-  const url = plan.choose_plan_url || "https://aunexus.in/contact/"
   const trial = plan.status === "trial"
-  if (!plan.read_only && !(trial && plan.days_left != null)) return null
+  const pastDue = plan.status === "past_due" && !plan.read_only
+  if (!plan.read_only && !pastDue && !(trial && plan.days_left != null)) return null
 
   const daysLeft = plan.days_left ?? 0
   const text = plan.read_only
     ? plan.status === "trial_ended"
       ? t("Your free trial has ended. Your data is safe, but the PMS is read-only until you choose a plan.")
       : t("Your plan has expired. Your data is safe, but the PMS is read-only until you renew.")
-    : daysLeft <= 1
-      ? t("Your free trial ends today.")
-      : t("Your free trial ends in {n} days.").replace("{n}", String(daysLeft))
-  const urgent = plan.read_only || daysLeft <= 3
+    : pastDue
+      ? t("Your last payment didn't go through. Please update your payment method to avoid interruption.")
+      : daysLeft <= 1
+        ? t("Your free trial ends today.")
+        : t("Your free trial ends in {n} days.").replace("{n}", String(daysLeft))
+  const urgent = plan.read_only || pastDue || daysLeft <= 3
+  const label = plan.read_only || trial ? t("Choose a plan") : t("Plans & Billing")
 
   return (
     <div
@@ -63,17 +68,20 @@ export default function PlanBanner() {
       }
     >
       <span>{text}</span>
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener"
-        className={
-          "rounded-md px-2.5 py-0.5 font-semibold underline-offset-2 hover:underline " +
-          (urgent ? "bg-white text-brand-700" : "text-brand-700")
-        }
-      >
-        {plan.read_only ? t("Choose a plan") : t("Choose a plan →")}
-      </a>
+      {plan.can_manage ? (
+        <button
+          type="button"
+          onClick={() => void openBilling()}
+          className={
+            "rounded-md px-2.5 py-0.5 font-semibold underline-offset-2 hover:underline " +
+            (urgent ? "bg-white text-brand-700" : "text-brand-700")
+          }
+        >
+          {label}
+        </button>
+      ) : (
+        <span className="opacity-90">{t("Ask your hotel admin to choose a plan.")}</span>
+      )}
     </div>
   )
 }

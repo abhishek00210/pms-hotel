@@ -113,8 +113,22 @@ function httpError(status: number, body: string): Error {
   return err
 }
 
-/** Set by PlanBanner: is this hosted hotel read-only because its plan ran out? */
-export const planFlags = { readOnly: false }
+/** Set by PlanBanner: is this hosted hotel read-only because its plan ran out,
+ *  and may this user manage its plan (Plans & Billing)? */
+export const planFlags = { readOnly: false, manage: false }
+
+/** Open this hosted hotel's Plans & Billing page (a short-lived signed link). */
+export async function openBilling(): Promise<void> {
+  const tab = window.open("", "_blank")
+  try {
+    const url = await call<string>("kamra.subscription.billing_link")
+    if (tab) tab.location.href = url
+    else window.location.href = url
+  } catch (e) {
+    tab?.close()
+    alert(serverError(e))
+  }
+}
 
 /** Turn any API failure into one short sentence for a person. Messages from
  *  frappe.throw are written for users and pass through; tracebacks, Python

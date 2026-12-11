@@ -5,6 +5,8 @@
 #   hotel-tls.sh setup            one time: shared nginx snippet + folder
 #   hotel-tls.sh issue  <site>    get a certificate, add the hotel's nginx block
 #   hotel-tls.sh remove <site>    drop the hotel's nginx block and certificate
+#   hotel-tls.sh domain-add <domain> <site>   a hotel's own domain (CNAME/A to us)
+#   hotel-tls.sh domain-remove <domain>
 #
 # Each hotel gets its own `server` block with fixed certificate paths, so nginx
 # loads the keys as root at reload: no key permissions are loosened. An exact
@@ -74,7 +76,7 @@ server {
 }
 EOF
     if ! reload_nginx; then
-      rm -f "$conf"
+      rm -f "${conf:?}"
       reload_nginx || true
       die "nginx rejected the config for $site; removed it again"
     fi
@@ -83,7 +85,7 @@ EOF
 
   remove)
     site="${2:-}"; valid_site "$site"
-    rm -f "$HOTELS_DIR/$site.conf"
+    rm -f "${HOTELS_DIR:?}/${site:?}.conf"
     reload_nginx || die "nginx config test failed after removing $site"
     if [ -d "/etc/letsencrypt/live/$site" ]; then
       certbot delete --cert-name "$site" --non-interactive --quiet || true
@@ -91,6 +93,67 @@ EOF
     echo "HTTPS certificate for $site removed."
     ;;
 
+  domain-add)
+    domain="${2:-}"; site="${3:-}"; valid_site "$domain"; valid_site "$site"
+    [ -f "$SNIPPET" ] || die "run: hotel-tls.sh setup"
+    me="$(curl -s4 -m 10 https://api.ipify.org || hostname -I | awk '{print $1}')"
+    ips="$(getent ahostsv4 "$domain" | awk '{print $1}' | sort -u | tr '\n' ' ')"
+    [[ " $ips " == *" $me "* ]] || die "$domain does not point to this server ($me) yet; it resolves to: ${ips:-nothing}"
+    conf="$HOTELS_DIR/$domain.conf"
+    # 1. plain HTTP first, so Let's Encrypt can check the domain
+    cat > "$conf" <<EOF
+# ${domain} -> ${site}: custom domain, written by hotel-tls.sh
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${domain};
+    location ^~ /.well-known/acme-challenge/ { root ${WEBROOT}; }
+    location / { return 301 https://\$host\$request_uri; }
+}
+EOF
+    reload_nginx || { rm -f "${conf:?}"; reload_nginx || true; die "nginx rejected the config for $domain"; }
+    certbot certonly --webroot -w "$WEBROOT" -d "$domain" --cert-name "$domain" \
+      --non-interactive --agree-tos --keep-until-expiring --quiet \
+      || { rm -f "${conf:?}"; reload_nginx || true; die "certificate for $domain failed"; }
+    # 2. HTTPS, served as the hotel's site
+    cat >> "$conf" <<EOF
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${domain};
+    ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+    client_max_body_size 50m;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    location / {
+        proxy_pass ${UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host ${site};
+        proxy_set_header X-Forwarded-Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$remote_addr;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 120s;
+    }
+}
+EOF
+    reload_nginx || { rm -f "${conf:?}"; reload_nginx || true; die "nginx rejected the HTTPS config for $domain"; }
+    echo "https://$domain now opens $site (certificate auto-renews)."
+    ;;
+
+  domain-remove)
+    domain="${2:-}"; valid_site "$domain"
+    rm -f "${HOTELS_DIR:?}/${domain:?}.conf"
+    reload_nginx || die "nginx config test failed after removing $domain"
+    [ -d "/etc/letsencrypt/live/$domain" ] && certbot delete --cert-name "$domain" --non-interactive --quiet || true
+    echo "Custom domain $domain removed."
+    ;;
+
   *)
-    sed -n '2,9p' "$0"; exit 2 ;;
+    sed -n '2,11p' "$0"; exit 2 ;;
+
 esac
