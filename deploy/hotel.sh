@@ -63,7 +63,12 @@ case "$cmd" in
     site="$address.$BASE_DOMAIN"
     if docker exec "$CONTAINER" test -e "sites/$site"; then die "$site already exists"; fi
 
-    if [ -t 0 ]; then
+    if [ "${NEXUS_PASSWORD_IS_HASH:-}" = 1 ]; then
+      # Signup service: stdin carries a pbkdf2-sha256 hash, not a password.
+      IFS= read -r pw_hash || true
+      [[ "$pw_hash" == '$pbkdf2-sha256$'* ]] || die "stdin is not a password hash"
+      pw="$(printf '%*s' "$MIN_PASSWORD_LEN" '')"  # satisfies the length check; unused
+    elif [ -t 0 ]; then
       read -r -s -p "Owner password (min $MIN_PASSWORD_LEN chars): " pw; echo
       read -r -s -p "Confirm owner password: " pw2; echo
       [ "$pw" = "$pw2" ] || die "passwords do not match"
@@ -72,6 +77,7 @@ case "$cmd" in
     fi
     [ "${#pw}" -ge "$MIN_PASSWORD_LEN" ] || die "password must be at least $MIN_PASSWORD_LEN characters"
 
+    if [ -n "${pw_hash:-}" ]; then export NEXUS_OWNER_PASSWORD_HASH="$pw_hash"; pw=""; fi
     export NEXUS_ACTION=create NEXUS_SITE="$site" NEXUS_HOTEL_NAME="$hotel" \
       NEXUS_OWNER_EMAIL="$email" NEXUS_OWNER_NAME="$owner" NEXUS_OWNER_PASSWORD="$pw" \
       NEXUS_TRIAL_DAYS="${NEXUS_TRIAL_DAYS:-14}"
@@ -80,7 +86,7 @@ case "$cmd" in
     # it with `bench --site <site> set-admin-password` when it is needed.
     NEXUS_ADMIN_PASSWORD="$(openssl rand -hex 24)"
     export NEXUS_DB_ROOT_PASSWORD NEXUS_ADMIN_PASSWORD
-    unset pw pw2
+    unset pw pw2 pw_hash
     echo "Creating $site (about 2-3 minutes)…"
     run_provision | tee /dev/stderr | grep '^NEXUS_RESULT {"ok": true' >/dev/null \
       || die "creating $site failed"

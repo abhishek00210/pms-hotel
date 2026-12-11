@@ -582,6 +582,8 @@ before_request = [
 	"kamra.channels.aiosell.preserve_webhook_auth",
 	# the public demo shows the maintenance page while it rebuilds
 	"kamra.demo_guard.block_while_rebuilding",
+	# hosted hotels: read-only once the trial or paid period is over
+	"kamra.subscription.enforce_read_only",
 ]
 after_request = [
 	"kamra.mcp_http.after_request",

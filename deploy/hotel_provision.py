@@ -69,9 +69,23 @@ def create():
 	user.flags.ignore_password_policy = True
 	user.insert(ignore_permissions=True)
 
-	from frappe.utils.password import update_password
+	pw_hash = os.environ.get("NEXUS_OWNER_PASSWORD_HASH", "")
+	if pw_hash:
+		# Signup service: the owner's password was hashed at signup (same
+		# pbkdf2-sha256 format the PMS uses) and is never seen in plain text.
+		if not pw_hash.startswith("$pbkdf2-sha256$"):
+			out(ok=False, error="unsupported password hash")
+			sys.exit(2)
+		frappe.db.sql(
+			"""insert into `__Auth` (doctype, name, fieldname, password, encrypted)
+			values ('User', %s, 'password', %s, 0)
+			on duplicate key update password = values(password), encrypted = 0""",
+			(email, pw_hash),
+		)
+	else:
+		from frappe.utils.password import update_password
 
-	update_password(email, os.environ["NEXUS_OWNER_PASSWORD"])
+		update_password(email, os.environ["NEXUS_OWNER_PASSWORD"])
 
 	trial_days = int(os.environ.get("NEXUS_TRIAL_DAYS") or 14)
 	trial_ends = (date.today() + timedelta(days=trial_days)).isoformat()

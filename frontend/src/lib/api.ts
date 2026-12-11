@@ -113,6 +113,9 @@ function httpError(status: number, body: string): Error {
   return err
 }
 
+/** Set by PlanBanner: is this hosted hotel read-only because its plan ran out? */
+export const planFlags = { readOnly: false }
+
 /** Turn any API failure into one short sentence for a person. Messages from
  *  frappe.throw are written for users and pass through; tracebacks, Python
  *  exception names and raw status lines never do. */
@@ -127,6 +130,14 @@ export function serverError(e: unknown): string {
   }
   if (status === 401 || parsed.exc_type === "SessionExpired")
     return translate("Your session ended. Please sign in again.")
+  // the database refused a write: a hosted hotel whose trial/plan ran out
+  // (kamra.subscription), otherwise a short maintenance window
+  if (parsed.exc_type === "InReadOnlyMode") {
+    window.dispatchEvent(new Event("nexus:read-only"))
+    return planFlags.readOnly
+      ? translate("Your free trial or plan has ended, so the PMS is read-only. Choose a plan to make changes again.")
+      : translate("The PMS is being updated and is read-only for a moment. Please try again shortly.")
+  }
   // 5xx is an unhandled crash (frappe.throw answers 4xx): the text is internals
   if (!status || status < 500) {
     try {
