@@ -162,8 +162,8 @@ prompt() {
 }
 
 echo
-echo "  Kamra — open-source hotel PMS"
-echo "  https://kamrapms.com"
+echo "  PMS Nexus — hotel PMS by AU Nexus"
+echo "  https://aunexus.in"
 echo
 if [ "$KAMRA_MODE" = build ]; then
   echo "  Build mode: the Docker image is built on THIS server"
@@ -391,7 +391,7 @@ CUSTOM_TAG=${KAMRA_PINNED}
 PULL_POLICY=${pull_policy}
 # compose still interpolates this even with CUSTOM_IMAGE set
 ERPNEXT_VERSION=${KAMRA_PINNED}
-FRAPPE_SITE_NAME_HEADER=${SITE_NAME}
+FRAPPE_SITE_NAME_HEADER=${SITE_NAME_HEADER:-${SITE_NAME}}
 HTTP_PUBLISH_PORT=${HTTP_PUBLISH_PORT}
 EOF
   umask 022
@@ -540,6 +540,11 @@ fi
 if [ -z "${DB_PASSWORD:-}" ] && [ -f "$ENVFILE" ]; then
   DB_PASSWORD=$(sed -n 's/^DB_PASSWORD=//p' "$ENVFILE" | head -1)
 fi
+# Multi-hotel (SaaS) routing: each request's address picks its own site.
+# Kept on re-runs once enabled; NEXUS_MULTI_SITE=1 turns it on.
+if [ "${NEXUS_MULTI_SITE:-}" = 1 ] || { [ -f "$ENVFILE" ] && grep -q '^FRAPPE_SITE_NAME_HEADER=\$\$host$' "$ENVFILE"; }; then
+  SITE_NAME_HEADER='$$host'
+fi
 DB_PASSWORD="${DB_PASSWORD:-$(openssl rand -hex 16 2>/dev/null || head -c 32 /dev/urandom | xxd -p -c 32)}"
 LETSENCRYPT_EMAIL="${LETSENCRYPT_EMAIL:-$ADMIN_EMAIL}"
 HTTP_PUBLISH_PORT="${HTTP_PUBLISH_PORT:-8080}"
@@ -593,7 +598,10 @@ else
   echo "Site ${SITE_NAME} already present — skipping new-site."
 fi
 
-echo "First-boot wiring (home → /kamra, admin email, scheduler)…"
+# bench logs its full command line, passwords included: scrub them.
+compose exec -T backend sh -c "sed -i -E 's/(--(admin|db-root)-password )[^ ]+/\\1[REDACTED]/g' logs/bench.log" || true
+
+echo "First-boot wiring (home page, admin email, scheduler)…"
 compose exec -T \
   -e "KAMRA_ADMIN_EMAIL=${ADMIN_EMAIL}" \
   -e "KAMRA_SITE_URL=https://${SITE_NAME}" \
@@ -605,12 +613,12 @@ unset ADMIN_PASSWORD ADMIN_PASSWORD_CONFIRM
 export ADMIN_PASSWORD=""
 
 green ""
-green "Kamra is up (${KAMRA_IMAGE}:${KAMRA_PINNED})."
-green "  Sign in:  http://<server-ip>:${HTTP_PUBLISH_PORT}/kamra"
+green "PMS Nexus is up (${KAMRA_IMAGE}:${KAMRA_PINNED})."
+green "  Sign in:  http://<server-ip>:${HTTP_PUBLISH_PORT}/"
 green "            (or https://${SITE_NAME} after you point DNS + TLS)"
 green "  User:     Administrator  (email ${ADMIN_EMAIL})"
 green "  Password: the one you just set — there is no default."
-green "  Next:     open /kamra/setup and create your property."
+green "  Next:     open /setup and create your property."
 green ""
 green "TLS tip: put nginx/Caddy in front, or:"
 green "  certbot --nginx -d ${SITE_NAME}"
