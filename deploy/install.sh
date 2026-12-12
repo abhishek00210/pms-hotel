@@ -167,12 +167,12 @@ echo "  https://aunexus.in"
 echo
 if [ "$KAMRA_MODE" = build ]; then
   echo "  Build mode: the Docker image is built on THIS server"
-  echo "  (Frappe + payments + kamra). Plan for 20–45 minutes and"
+  echo "  (Frappe + payments + PMS Nexus). Plan for 20–45 minutes and"
   echo "  40 GB disk. Under 8 GB RAM a swap file is added for the build."
   echo "  (With access to the prebuilt image: KAMRA_PULL=1 — a few minutes.)"
 else
   echo "  Pulling the prebuilt image ${KAMRA_IMAGE}:${KAMRA_TAG}"
-  echo "  (Frappe + payments + kamra). Usually 2–5 minutes."
+  echo "  (Frappe + payments + PMS Nexus). Usually 2–5 minutes."
   echo "  Custom apps / forks: KAMRA_BUILD=1 builds locally instead."
   case "$(uname -m)" in
     aarch64|arm64) yellow "  note: the image is linux/amd64; on this ARM server it runs under emulation." ;;
@@ -557,7 +557,7 @@ if [ "$KAMRA_MODE" = build ]; then
   # Build-mode snapshots ship a pre-built image; plain re-runs reuse it too.
   if docker image inspect "${KAMRA_IMAGE}:${KAMRA_TAG}" >/dev/null 2>&1 && [ "$FORCE_REBUILD" != "1" ]; then
     echo "Image ${KAMRA_IMAGE}:${KAMRA_TAG} already present — skipping build."
-    echo "  (to pull new Kamra code later: ${INSTALL_DIR}/install.sh update)"
+    echo "  (to pull new PMS Nexus code later: ${INSTALL_DIR}/install.sh update)"
   else
     build_image
   fi
