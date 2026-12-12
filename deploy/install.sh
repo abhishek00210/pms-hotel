@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kamra — self-host install (get the image, then compose up).
 #
-#   curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/abhishek00210/pms-hotel/main/deploy/install.sh | bash
 #
 # Or: clone the repo, cd deploy, ./install.sh
 #
@@ -421,7 +421,7 @@ install_self() {
   if [ -n "$SELF" ] && [ "$SELF" != "$INSTALL_DIR/install.sh" ]; then
     cp "$SELF" "$INSTALL_DIR/install.sh" && chmod +x "$INSTALL_DIR/install.sh"
   elif [ ! -f "$INSTALL_DIR/install.sh" ]; then
-    curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh \
+    curl -fsSL https://raw.githubusercontent.com/abhishek00210/pms-hotel/main/deploy/install.sh \
       -o "$INSTALL_DIR/install.sh" && chmod +x "$INSTALL_DIR/install.sh" || true
   fi
 }
@@ -514,9 +514,9 @@ if [ "$MODE" = update ]; then
   compose exec -T backend bench --site all clear-cache
   install_self
   if [ "$KAMRA_MODE" = build ]; then
-    green "Kamra updated (built from ${APPS_JSON}, kamra ${KAMRA_BRANCH})."
+    green "PMS Nexus updated (built from ${APPS_JSON}, branch ${KAMRA_BRANCH})."
   else
-    green "Kamra updated: ${OLD_TAG} → ${KAMRA_PINNED} (${KAMRA_IMAGE}, following ${KAMRA_TAG})."
+    green "PMS Nexus updated: ${OLD_TAG} → ${KAMRA_PINNED} (${KAMRA_IMAGE}, following ${KAMRA_TAG})."
   fi
   exit 0
 fi
