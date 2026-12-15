@@ -14,6 +14,13 @@ Wire format is fixed by aiosell-api-context.md:
   - Inv push   POST /update/{pms}         {hotelCode, updates:[{startDate,
                endDate, rooms:[{roomCode, available}]}]}
   - Mapping    GET  /property_details/{hotelCode}?partnerId={pms}
+  - Restrict   POST /update-rates/{pms}   {hotelCode, toChannels, updates:[{
+               startDate, endDate, rates:[{roomCode, rateplanCode,
+               restrictions}]}]} - every restriction key sent, unset = null
+  - No-show    POST /marknoshow/{pms}     {hotelCode, bookingId, channel}
+               channel is "booking.com" or "gommt" only
+  - Fetch      POST /data/{pms}           {type:"reservation", hotelCode,
+               startDate, endDate} - the backup for a missed webhook
   - Webhook    Aiosell POSTs book/modify/cancel to a URL WE host; we validate
                the inbound Basic-auth header, resolve the property by hotelCode.
 
@@ -30,10 +37,27 @@ import hmac
 import json
 
 import frappe
+from frappe.utils import add_days, get_datetime, getdate, nowdate
 
 DEFAULT_BASE = "https://live.aiosell.com/api/v2/cm"
 # unresolved placeholders - a connection still carrying these is not live
 PLACEHOLDERS = {"", None, "<USERNAME>", "<PASSWORD>", "<PMS_SLUG>"}
+
+# Every restriction key AioSell knows. All are sent on every block: a key we
+# don't set goes as null, never omitted (AioSell's own rule).
+RESTRICTION_KEYS = ("stopSell", "minimumStay", "maximumStay", "closeOnArrival",
+                    "closeOnDeparture", "minimumStayArrival", "maximumStayArrival",
+                    "exactStayArrival", "minimumAdvanceReservation",
+                    "maximumAdvanceReservation")
+
+# Kamra's channel name (channel_manager.canonical_channel) -> the only channel
+# keys AioSell's Mark No Show accepts.
+NO_SHOW_CHANNELS = {"Booking.com": "booking.com", "MakeMyTrip": "gommt",
+                    "Goibibo": "gommt"}
+
+# property_details changes rarely; it gives the toChannels list for
+# restriction pushes. Cached so the hourly push costs no extra call.
+CHANNELS_CACHE_SECONDS = 6 * 3600
 
 
 # ---------------------------------------------------------------------------
@@ -124,6 +148,106 @@ def build_push_bodies(hotel_code: str, snapshot) -> tuple[list, list]:
 	return inv_updates, rate_updates
 
 
+def restrictions_for_day(day: dict) -> dict:
+	"""Kamra's strictest rules for one day (pricing.day_restrictions) as
+	AioSell's restriction object. Kamra's min / max nights read the arrival
+	date, so they go out as the *Arrival fields; what Kamra doesn't model is
+	null."""
+	r = dict.fromkeys(RESTRICTION_KEYS)
+	r.update(stopSell=bool(day.get("stop_sell")),
+	         closeOnArrival=bool(day.get("closed_to_arrival")),
+	         closeOnDeparture=bool(day.get("closed_to_departure")),
+	         minimumStayArrival=int(day.get("min_nights") or 0) or None,
+	         maximumStayArrival=int(day.get("max_nights") or 0) or None)
+	return r
+
+
+def build_restriction_updates(plans: list[dict]) -> list[dict]:
+	"""Update blocks for /update-rates from
+	[{room_code, rate_code, days: [{date, restrictions}]}], equal
+	consecutive days collapsed into one range."""
+	updates = []
+	for p in plans:
+		for start, end, restr in _runs([{"date": d["date"], "value": d["restrictions"]}
+		                                for d in p["days"]]):
+			updates.append({"startDate": start, "endDate": end,
+			                "rates": [{"roomCode": p["room_code"],
+			                           "rateplanCode": p["rate_code"],
+			                           "restrictions": restr}]})
+	return updates
+
+
+def _sent_key(conn) -> str:
+	return f"aiosell_restrictions_sent:{conn.name}"
+
+
+def restriction_plans(conn, snapshot) -> list[dict]:
+	"""Per mapped rate plan, the day-by-day restrictions over the snapshot's
+	dates. Empty when the property never made a Rate Restriction: then the
+	rules a hotel keeps in AioSell itself are left alone (as for Channex).
+	Once we have sent some, deleting the last rule still sends a push that
+	opens the dates again."""
+	from kamra.channel_manager import _mappings
+	from kamra.pricing import day_restrictions, restriction_rules
+
+	if not snapshot or not snapshot[0]["days"]:
+		return []
+	if not frappe.db.exists("Rate Restriction", {"property": conn.property}) \
+			and not frappe.db.get_global(_sent_key(conn)):
+		return []
+	dates = [d["date"] for d in snapshot[0]["days"]]
+	plans = []
+	for m in _mappings(conn.name):
+		if not m.external_rate_id:
+			continue
+		rules = restriction_rules(conn.property, m.room_type, m.rate_plan,
+		                          dates[0], dates[-1])
+		plans.append({"room_code": m.external_room_id,
+		              "rate_code": m.external_rate_id,
+		              "days": [{"date": d, "restrictions":
+		                        restrictions_for_day(day_restrictions(rules, d))}
+		                       for d in dates]})
+	return plans
+
+
+def channels_from_details(details: dict, operation: str = "rates") -> list[str]:
+	"""The OTA keys this hotel is connected to in AioSell, for toChannels."""
+	seen = []
+	for c in details.get("connected_channels") or []:
+		key = c.get("partner_id")
+		if c.get("operation") == operation and key and key not in seen:
+			seen.append(key)
+	return seen
+
+
+def connected_channels(conn, operation: str = "rates") -> list[str]:
+	key = f"kamra:aiosell_channels:{conn.name}:{operation}"
+	channels = frappe.cache.get_value(key)
+	if not channels:
+		channels = channels_from_details(fetch_property_details(conn), operation)
+		if channels:  # an empty list is asked again: the first OTA may be new
+			frappe.cache.set_value(key, channels, expires_in_sec=CHANNELS_CACHE_SECONDS)
+	return channels
+
+
+def _push_restrictions(conn, updates: list[dict], creds) -> tuple[bool, str]:
+	user, pwd, pms, hotel = creds
+	try:
+		channels = connected_channels(conn, "rates")
+	except Exception as exc:
+		return False, f"not sent, channel list failed ({type(exc).__name__})"
+	if not channels:
+		return True, "not sent, no OTA connected in AioSell"
+	ok, body = _post(conn, f"update-rates/{pms}",
+	                 {"hotelCode": hotel, "toChannels": channels,
+	                  "updates": updates}, user, pwd)
+	if not ok:
+		return False, str(body.get("message") or body)[:120]
+	has_rules = frappe.db.exists("Rate Restriction", {"property": conn.property})
+	frappe.db.set_global(_sent_key(conn), "1" if has_rules else None)
+	return True, "ok"
+
+
 def push_ari(conn, snapshot) -> tuple[bool, str]:
 	"""Push availability (/update) and rates (/update-rates) for the mapped
 	room types. `snapshot` is kamra.channel_manager.ari_snapshot's shape, with
@@ -148,7 +272,13 @@ def push_ari(conn, snapshot) -> tuple[bool, str]:
 		results.append("rates " + ("ok" if ok else str(body.get("message") or body)[:120]))
 	if not results:
 		return False, "No room mappings to push."
-	detail = (f"{len(inv_updates)} inv + {len(rate_updates)} rate blocks; "
+	restr_updates = build_restriction_updates(restriction_plans(conn, snapshot))
+	if restr_updates:
+		ok, note = _push_restrictions(conn, restr_updates, creds)
+		ok_all = ok_all and ok
+		results.append("restrictions " + note)
+	detail = (f"{len(inv_updates)} inv + {len(rate_updates)} rate + "
+	          f"{len(restr_updates)} restriction blocks; "
 	          + "; ".join(results))
 	return ok_all, detail[:280]
 
@@ -309,6 +439,9 @@ def reservation_webhook(**kwargs):
 		# same answer for unknown hotel and bad credentials - don't leak which
 		frappe.throw("Unauthorized", frappe.AuthenticationError)
 
+	# the guest card (AES-encrypted by AioSell) is never needed here: drop it
+	# before the payload reaches the job queue or any log
+	payload.pop("creditCard", None)
 	frappe.logger("aiosell", allow_site=True).info({
 		"connection": conn.name, "action": payload.get("action"),
 		"bookingId": payload.get("bookingId"), "hotelCode": payload.get("hotelCode"),
@@ -317,3 +450,196 @@ def reservation_webhook(**kwargs):
 	               queue="short", enqueue_after_commit=True,
 	               connection=conn.name, payload=payload)
 	return {"success": True, "message": "Reservation received"}
+
+
+# ---------------------------------------------------------------------------
+# No-show: Kamra -> AioSell (Booking.com and Goibibo / MakeMyTrip only)
+# ---------------------------------------------------------------------------
+
+def base_booking_id(ota_ref: str, known_refs: set) -> str:
+	"""AioSell's bookingId for a stored ota_ref. A multi-room booking's lines
+	are "<bookingId>-0", "-1", ... (parse_webhook). An OTA's own id may end in
+	digits too ("NH-1002"), so the suffix goes only when line 0 and at least
+	one more line are there."""
+	head, _sep, tail = (ota_ref or "").rpartition("-")
+	if not head or not tail.isdigit():
+		return ota_ref
+	if {f"{head}-0", f"{head}-1", ota_ref} <= known_refs:
+		return head
+	return ota_ref
+
+
+def no_show_body(hotel_code: str, booking_id: str, channel: str | None) -> dict | None:
+	"""The Mark No Show body, or None when AioSell can't take this channel."""
+	key = NO_SHOW_CHANNELS.get(channel or "")
+	if not key or not booking_id:
+		return None
+	return {"hotelCode": hotel_code, "bookingId": booking_id, "channel": key}
+
+
+def mark_no_show(conn, res) -> tuple[bool, str]:
+	"""Tell the OTA (through AioSell) that this guest never came, so the
+	hotel isn't charged commission on the stay."""
+	creds, reason = _creds(conn)
+	if not creds:
+		return False, reason
+	user, pwd, pms, hotel = creds
+	from kamra.channel_manager import _reservations_for_booking
+	lines = _reservations_for_booking(conn.property, res.ota_ref.rpartition("-")[0])
+	booking_id = base_booking_id(res.ota_ref, {r.ota_ref for r in lines})
+	if booking_id != res.ota_ref and any(
+			r.status not in ("No Show", "Cancelled") for r in lines):
+		# the OTA takes one mark for the whole booking
+		return False, "Other rooms of this booking are still expected or in house."
+	body = no_show_body(hotel, booking_id, res.channel)
+	if not body:
+		return False, (f"AioSell marks no-shows only for Booking.com, Goibibo and "
+		               f"MakeMyTrip, not {res.channel or 'this booking'}.")
+	ok, out = _post(conn, f"marknoshow/{pms}", body, user, pwd)
+	return ok, str(out.get("message") or out)[:200]
+
+
+# ---------------------------------------------------------------------------
+# Missed bookings: Fetch Reservations, the backup for a lost webhook
+# ---------------------------------------------------------------------------
+# AioSell retries a failed webhook 3 times, 15 s apart, then gives up. Every
+# 15 minutes we read the hotel's reservations and save what we never got.
+# The docs don't say whether startDate/endDate filter by booking date or by
+# stay date, so the window covers both: two days back to a year ahead.
+
+FETCH_DAYS_BACK = 2
+FETCH_DAYS_AHEAD = 365
+
+
+def fetch_reservations(conn, start, end) -> list[dict]:
+	creds, reason = _creds(conn)
+	if not creds:
+		raise frappe.ValidationError(reason)
+	user, pwd, pms, hotel = creds
+	import requests
+	from requests.auth import HTTPBasicAuth
+	res = requests.post(f"{_base(conn)}/data/{pms}",
+	                    json={"type": "reservation", "hotelCode": hotel,
+	                          "startDate": str(start), "endDate": str(end)},
+	                    auth=HTTPBasicAuth(user, pwd),
+	                    headers={"Content-Type": "application/json"}, timeout=30)
+	res.raise_for_status()
+	body = res.json()
+	if isinstance(body, dict):  # an error shape: {"success": false, "message": ...}
+		raise frappe.ValidationError(str(body.get("message") or body)[:200])
+	return [r for r in body if isinstance(r, dict) and r.get("hotelCode") == hotel]
+
+
+def reconcile_step(events: list[dict], lines: list, connected_on) -> str | None:
+	"""What a fetched booking needs here: "save", "cancel", "flag" or None.
+	`lines`: this booking's reservations in Kamra; events carry `room_type`.
+
+	Only a booking we have nothing of is saved, and only when it was made
+	after the hotel connected: older ones were keyed in by hand. A modify that
+	disagrees with us is flagged, not applied - we can't tell a lost webhook
+	from a change staff made on purpose."""
+	live = [r for r in lines if r.status in ("Confirmed", "Requested")]
+	first = events[0]
+	if first["event"] == "cancel":
+		return "cancel" if live else None
+	if not lines:
+		booked_on = first.get("booked_on")
+		if not booked_on or get_datetime(booked_on) < get_datetime(connected_on):
+			return None
+		return "save" if getdate(first["check_out"]) > getdate() else None
+	if first["event"] != "modify" or not live:
+		return None
+
+	def stay(check_in, check_out, room_type):
+		return (str(getdate(check_in)), str(getdate(check_out)), room_type or "")
+	theirs = sorted(stay(e["check_in"], e["check_out"], e.get("room_type")) for e in events)
+	ours = sorted(stay(r.check_in_date, r.check_out_date, r.room_type)
+	              for r in lines if r.status != "Cancelled")
+	return "flag" if theirs != ours else None
+
+
+def _tell_desk_once(conn, subject: str, reservation: str | None = None) -> None:
+	"""A bell notification, once per subject: this runs every 15 minutes."""
+	key = f"kamra:aiosell_told:{conn.name}:{subject}"
+	if frappe.cache.get_value(key):
+		return
+	from kamra.notifications import record
+	record(conn.property, "front-desk", subject,
+	       doctype="Reservation" if reservation else None, name=reservation,
+	       route=f"/reservations?open={reservation}" if reservation else None)
+	frappe.cache.set_value(key, 1, expires_in_sec=7 * 86400)
+
+
+def reconcile(connection: str) -> dict:
+	"""Save the bookings and cancellations AioSell has and Kamra missed."""
+	from kamra.channel_manager import (_apply_booking, _reservations_for_booking,
+	                                   _room_type_for)
+
+	conn = frappe.get_doc("Channel Manager Connection", connection)
+	if not conn.active or conn.provider != "AioSell" or _creds(conn)[0] is None:
+		return {"skipped": True}
+	today = nowdate()
+	fetched = fetch_reservations(conn, add_days(today, -FETCH_DAYS_BACK),
+	                             add_days(today, FETCH_DAYS_AHEAD))
+	out = {"fetched": len(fetched), "applied": [], "failed": [], "flagged": []}
+	for payload in fetched:
+		booking_id = str(payload.get("bookingId") or "")
+		try:
+			events = parse_webhook(conn, payload) if booking_id else []
+			if not events:
+				continue
+			for e in events:
+				e["booked_on"] = payload.get("bookedOn")
+				if e["event"] != "cancel":
+					e["room_type"] = _room_type_for(conn.name, e["room_type_external_id"])
+			lines = [frappe.db.get_value(
+				"Reservation", r.name,
+				["name", "status", "ota_ref", "check_in_date", "check_out_date",
+				 "room_type"], as_dict=True)
+				for r in _reservations_for_booking(conn.property, booking_id)]
+			step = reconcile_step(events, lines, conn.creation)
+			if step == "flag":
+				out["flagged"].append(booking_id)
+				_tell_desk_once(
+					conn, f"OTA booking {booking_id} differs in AioSell: "
+					f"{events[0]['check_in']} to {events[0]['check_out']}", lines[0].name)
+			elif step:
+				unmapped = step == "save" and not all(e["room_type"] for e in events)
+				if not unmapped and _apply_booking(conn, events):
+					out["applied"].append(booking_id)
+				else:
+					out["failed"].append(booking_id)
+					_tell_desk_once(conn, f"OTA booking {booking_id} could not be saved"
+					                + (": its room is not mapped" if unmapped else ""))
+		except Exception:
+			frappe.db.rollback()
+			out["failed"].append(booking_id)
+			frappe.log_error(title=f"AioSell fetched booking failed: {booking_id}")
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- background worker saves each fetched booking on its own
+	if out["applied"]:
+		from kamra.savings import log_action
+		log_action("channel.reservations_reconciled", "Channel Manager Connection",
+		           conn.name, conn.property,
+		           rationale=f"AioSell: saved {len(out['applied'])} missed booking "
+		                     f"change(s): {', '.join(out['applied'][:10])}",
+		           channel="API")
+	return out
+
+
+def reconcile_all() -> None:
+	"""Cron, every 15 minutes: one fetch per live AioSell connection."""
+	for name in frappe.get_all("Channel Manager Connection",
+	                           filters={"provider": "AioSell", "active": 1},
+	                           pluck="name"):
+		frappe.enqueue("kamra.channels.aiosell.reconcile_job", queue="long",
+		               connection=name, job_id=f"aiosell_reconcile::{name}",
+		               deduplicate=True)
+
+
+def reconcile_job(connection: str) -> None:
+	try:
+		reconcile(connection)
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title=f"AioSell reservation fetch failed: {connection}")
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- background worker keeps its error log

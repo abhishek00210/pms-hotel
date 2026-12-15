@@ -160,8 +160,9 @@ class TestPush(unittest.TestCase):
 			captured.append((path, payload))
 			return True, {"success": True, "message": "ok"}
 
-		orig = aiosell._post
+		orig, orig_plans = aiosell._post, aiosell.restriction_plans
 		aiosell._post = fake_post
+		aiosell.restriction_plans = lambda conn, snapshot: []
 		try:
 			snapshot = [{"room_type": "STD", "external_room_id": "executive",
 			             "external_rate_id": "executive-s-ep",
@@ -169,7 +170,7 @@ class TestPush(unittest.TestCase):
 			                      {"date": "2026-08-11", "available": 5, "rate": 1749}]}]
 			ok, _ = aiosell.push_ari(_StubConn(live=True), snapshot)
 		finally:
-			aiosell._post = orig
+			aiosell._post, aiosell.restriction_plans = orig, orig_plans
 
 		self.assertTrue(ok)
 		paths = {p for p, _ in captured}
@@ -185,6 +186,91 @@ class TestPush(unittest.TestCase):
 		rate = bodies["update-rates/sample-pms"]["updates"][0]["rates"][0]
 		self.assertEqual(rate, {"roomCode": "executive",
 		                        "rateplanCode": "executive-s-ep", "rate": 1749})
+
+
+class TestRestrictions(unittest.TestCase):
+	def test_every_key_is_sent_and_unset_is_null(self):
+		r = aiosell.restrictions_for_day({"min_nights": 2, "max_nights": 0, "stop_sell": 0,
+		                                  "closed_to_arrival": 1, "closed_to_departure": 0})
+		self.assertEqual(set(r), set(aiosell.RESTRICTION_KEYS))
+		self.assertEqual(r["minimumStayArrival"], 2)
+		self.assertIsNone(r["maximumStayArrival"])
+		self.assertIsNone(r["minimumStay"])
+		self.assertIs(r["closeOnArrival"], True)
+		self.assertIs(r["stopSell"], False)
+
+	def test_equal_days_collapse_into_one_block(self):
+		shut = aiosell.restrictions_for_day({"stop_sell": 1})
+		free = aiosell.restrictions_for_day({})
+		blocks = aiosell.build_restriction_updates([{
+			"room_code": "executive", "rate_code": "executive-s-ep",
+			"days": [{"date": "2026-08-10", "restrictions": shut},
+			         {"date": "2026-08-11", "restrictions": dict(shut)},
+			         {"date": "2026-08-12", "restrictions": free}]}])
+		self.assertEqual([(b["startDate"], b["endDate"]) for b in blocks],
+		                 [("2026-08-10", "2026-08-11"), ("2026-08-12", "2026-08-12")])
+		self.assertEqual(set(blocks[0]["rates"][0]),
+		                 {"roomCode", "rateplanCode", "restrictions"})
+
+	def test_channels_come_from_property_details(self):
+		details = {"connected_channels": [
+			{"operation": "inventory", "partner_id": "google"},
+			{"operation": "rates", "partner_id": "agoda"},
+			{"operation": "rates", "partner_id": "gommt"},
+			{"operation": "rates", "partner_id": "agoda"}]}
+		self.assertEqual(aiosell.channels_from_details(details), ["agoda", "gommt"])
+
+
+class TestNoShow(unittest.TestCase):
+	def test_only_the_supported_channels(self):
+		self.assertEqual(aiosell.no_show_body("h", "1", "Goibibo"),
+		                 {"hotelCode": "h", "bookingId": "1", "channel": "gommt"})
+		self.assertEqual(aiosell.no_show_body("h", "1", "Booking.com")["channel"], "booking.com")
+		self.assertIsNone(aiosell.no_show_body("h", "1", "Agoda"))
+
+	def test_room_suffix_is_stripped_but_an_ota_id_is_not(self):
+		self.assertEqual(aiosell.base_booking_id("111-1", {"111-0", "111-1"}), "111")
+		self.assertEqual(aiosell.base_booking_id("NH-1002", {"NH-1001", "NH-1002"}), "NH-1002")
+		self.assertEqual(aiosell.base_booking_id("111222", {"111222"}), "111222")
+
+
+class TestReconcile(unittest.TestCase):
+	SINCE = "2026-08-01 00:00:00"
+
+	def _events(self, action="book", booked_on="2026-08-05 10:00:00"):
+		e = {"event": action, "room_type": "STD", "booked_on": booked_on,
+		     "check_in": "2099-08-10", "check_out": "2099-08-12"}
+		return [e]
+
+	def _line(self, **kw):
+		return frappe._dict({"status": "Confirmed", "check_in_date": "2099-08-10",
+		                     "check_out_date": "2099-08-12", "room_type": "STD", **kw})
+
+	def test_a_missed_booking_is_saved(self):
+		self.assertEqual(aiosell.reconcile_step(self._events(), [], self.SINCE), "save")
+
+	def test_a_booking_from_before_connecting_is_left_alone(self):
+		old = self._events(booked_on="2026-07-01 10:00:00")
+		self.assertIsNone(aiosell.reconcile_step(old, [], self.SINCE))
+
+	def test_a_known_booking_is_left_alone(self):
+		for status in ("Confirmed", "Checked In", "Cancelled", "No Show"):
+			self.assertIsNone(aiosell.reconcile_step(
+				self._events(), [self._line(status=status)], self.SINCE))
+
+	def test_a_missed_cancel_reaches_only_live_stays(self):
+		cancel = [{"event": "cancel"}]
+		self.assertEqual(aiosell.reconcile_step(cancel, [self._line()], self.SINCE), "cancel")
+		self.assertIsNone(aiosell.reconcile_step(
+			cancel, [self._line(status="Cancelled")], self.SINCE))
+		self.assertIsNone(aiosell.reconcile_step(
+			cancel, [self._line(status="Checked In")], self.SINCE))
+
+	def test_a_different_modify_is_flagged_never_applied(self):
+		modify = self._events("modify")
+		self.assertIsNone(aiosell.reconcile_step(modify, [self._line()], self.SINCE))
+		self.assertEqual(aiosell.reconcile_step(
+			modify, [self._line(check_out_date="2099-08-14")], self.SINCE), "flag")
 
 
 if __name__ == "__main__":

@@ -47,6 +47,8 @@ scheduler_events = {
 		# also close the day: the night audit runs per property at its own
 		# night_audit_time on its own clock (default 03:00), one date a tick
 		"*/15 * * * *": [
+			# AioSell bookings whose webhook (and its 3 retries) failed
+			"kamra.channels.aiosell.reconcile_all",
 			"kamra.folio.nightly_audit_all_properties",
 			"kamra.housekeeping.escalate_overdue_tasks",
 			"kamra.reservation_state.expire_holds",
@@ -494,6 +496,8 @@ for _doctype in ("Season", "Rate Restriction", "Rate Plan", "Room Type", "Hurdle
 		_current = _events.get(_event) or []
 		_events[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
 			"kamra.channel_ari.on_ari_source_change"]
+for _event in ("on_update", "after_insert", "on_trash"):
+	doc_events["Rate Restriction"][_event].append("kamra.channel_manager.on_restriction_change")
 del _doctype, _events, _event, _current
 
 # a unit added to (or moved between) unit types an owner holds joins

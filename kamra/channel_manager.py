@@ -340,6 +340,45 @@ def on_reservation_change(doc, method=None):
 	enqueue_property_push(getattr(doc, "property", None), outbox=False)
 
 
+def on_restriction_change(doc, method=None):
+	"""doc_event on Rate Restriction: a stop-sell should reach the OTAs now,
+	not at the hourly push. Connections with an outbox have their own trigger."""
+	enqueue_property_push(getattr(doc, "property", None), outbox=False)
+
+
+def report_no_show(res) -> None:
+	"""Tell the OTA about a no-show, through any of the property's connections
+	whose adapter can. Never blocks the night audit."""
+	try:
+		if not res.get("ota_ref"):
+			return
+		for name in _connections(res.property):
+			provider = frappe.db.get_value("Channel Manager Connection", name, "provider")
+			if hasattr(provider_for(provider), "mark_no_show"):
+				frappe.enqueue("kamra.channel_manager.send_no_show", queue="short",
+				               enqueue_after_commit=True, connection=name,
+				               reservation=res.name)
+	except Exception:
+		frappe.log_error(title="report_no_show failed")
+
+
+def send_no_show(connection: str, reservation: str) -> None:
+	conn = frappe.get_doc("Channel Manager Connection", connection)
+	res = frappe.get_doc("Reservation", reservation)
+	if not conn.active or res.status != "No Show":
+		return
+	try:
+		ok, detail = provider_for(conn.provider).mark_no_show(conn, res)
+	except Exception as exc:
+		frappe.log_error(title=f"No-show report failed: {reservation}")
+		ok, detail = False, type(exc).__name__
+	from kamra.savings import log_action
+	log_action("channel.no_show", "Reservation", reservation, conn.property,
+	           rationale=f"{conn.provider}: no-show {'sent' if ok else 'not sent'} "
+	                     f"- {detail[:160]}",
+	           channel="API")
+
+
 # ---------------------------------------------------------------------------
 # Inbound bookings
 # ---------------------------------------------------------------------------
