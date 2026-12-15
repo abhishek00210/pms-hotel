@@ -115,7 +115,8 @@ function httpError(status: number, body: string): Error {
 
 /** Set by PlanBanner: is this hosted hotel read-only because its plan ran out,
  *  and may this user manage its plan (Plans & Billing)? */
-export const planFlags = { readOnly: false, manage: false }
+export const planFlags: { readOnly: boolean; manage: boolean; locked: string[] } =
+  { readOnly: false, manage: false, locked: [] }
 
 /** Open this hosted hotel's Plans & Billing page (a short-lived signed link). */
 export async function openBilling(): Promise<void> {

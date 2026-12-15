@@ -204,6 +204,10 @@ def _mcp_endpoint(method: str, request) -> Response:
 	# MCP roles and the property switches are read on every request, so a
 	# change made by an admin applies to the next call, not the next sign-in
 	refusal = access_refusal(grant.user, grant.property)
+	if not refusal:
+		from kamra.subscription import locked_features
+		if "ai" in locked_features():
+			refusal = "AI access is not in this hotel's plan."
 	if refusal:
 		return _forbidden(refusal)
 	if grant.get("via") != "api_key":

@@ -80,6 +80,7 @@ import { useEffect, useState } from "react"
 import { call } from "./api"
 
 import { hasPerm, type Can } from "./can"
+import { lockedFeature } from "./planFeatures"
 
 /** "Night audit" is what most hotels call End of Day; EOD is what they type. */
 const EOD_KEYWORDS = ["End of day", "EOD", "Close the day", "Roll the date"]
@@ -499,8 +500,16 @@ export function visibleApps(roles: string[], modules?: string[], can: Can = null
   return APPS.filter(
     (a) =>
       hasPerm(can, roles, "Property", appPerm(a.id), a.roles) &&
-      (!modules?.length || modules.includes(a.id)),
+      (!modules?.length || modules.includes(a.id)) &&
+      hasUnlockedPage(a),
   )
+}
+
+/** Reports and Settings sit in every app: an app with nothing else left in
+ *  the hotel's plan is hidden. */
+function hasUnlockedPage(app: AppDef): boolean {
+  const own = app.items.filter((i) => i.to && i.to !== "/reports" && !i.to.startsWith("/settings"))
+  return !own.length || own.some((i) => !lockedFeature(i.to))
 }
 
 /** The Property permission type that opens an app: app_front_desk, ... */
@@ -508,6 +517,7 @@ export const appPerm = (id: string) => `app_${id.replace(/-/g, "_")}`
 
 /** Is this menu item for this user? Its permission, else its role list. */
 export function itemVisible(item: AppNavItem, roles: string[], can: Can = null): boolean {
+  if (lockedFeature(item.to)) return false
   if (item.perm) return hasPerm(can, roles, item.perm[0], item.perm[1], item.roles)
   return !item.roles || item.roles.some((r) => roles.includes(r))
 }

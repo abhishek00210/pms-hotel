@@ -53,6 +53,8 @@ import AlertSettings from "./components/AlertSettings"
 import NotificationHost from "./components/NotificationHost"
 import NotificationBell from "./components/NotificationBell"
 import PlanBanner from "./components/PlanBanner"
+import PlanLocked from "./components/PlanLocked"
+import { lockedFeature, usePlanFeatures } from "./lib/planFeatures"
 import CashierPinDialog from "./components/CashierPinDialog"
 import { useCashierAuth } from "./lib/cashierAuth"
 
@@ -519,6 +521,8 @@ export default function AppShell() {
     return () => window.removeEventListener("kamra:modules-changed", load)
   }, [property])
 
+  usePlanFeatures()
+  const locked = lockedFeature(location.pathname)
   const apps = visibleApps(roles, modules, can)
   // the app the desk was last in, kept across reloads of a shared page
   const lastApp = useRef<string | undefined>(
@@ -820,7 +824,7 @@ export default function AppShell() {
           }
         >
           <ErrorBoundary>
-          <Outlet
+          {locked ? <PlanLocked feature={locked} /> : <Outlet
             context={
               {
                 refreshKey,
@@ -831,7 +835,7 @@ export default function AppShell() {
                 },
               } satisfies ShellContext
             }
-          />
+          />}
           </ErrorBoundary>
         </main>
       </div>

@@ -652,3 +652,15 @@ doc_events.setdefault("Room", {})
 _room_before = doc_events["Room"].get("before_insert")
 doc_events["Room"]["before_insert"] = ([_room_before] if isinstance(_room_before, str) else (_room_before or [])) + [
 	"kamra.subscription.check_room_limit"]
+
+# ... and which features it has (kamra.subscription.FEATURES). Seasons and stay
+# restrictions are also checked on edit: changing the dates of one is a new one.
+from kamra.subscription import DOCTYPE_FEATURE as _plan_doctypes  # noqa: E402
+
+for _doctype in _plan_doctypes:
+	_events = doc_events.setdefault(_doctype, {})
+	for _event in ("before_insert", "before_save") if _doctype in ("Season", "Rate Restriction") else ("before_insert",):
+		_current = _events.get(_event) or []
+		_events[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
+			"kamra.subscription.check_doctype"]
+del _doctype, _events, _event, _current, _plan_doctypes

@@ -815,8 +815,9 @@ def assistant_status(property: str):
 	# Never return the key - only a masked tail so admins can confirm one is set.
 	key_hint = ("••••" + key[-4:]) if key and len(key) >= 4 else None
 	base = (s.base_url if s else None) or "https://api.openai.com/v1"
+	from kamra.subscription import locked_features
 	return {
-		"enabled": bool(s and s.enabled and key),
+		"enabled": bool(s and s.enabled and key) and "ai" not in locked_features(),
 		"model": (s.model if s else None) or "gpt-4o-mini",
 		"base_url": base,
 		"key_hint": key_hint,

@@ -59,7 +59,7 @@ class TestBillingLink(UnitTestCase):
 			url = subscription.billing_link()
 		q = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
 		self.assertEqual(q["site"], frappe.local.site)
-		want = hmac.new(b"k" * 64, f"billing:{q['site']}:{q['exp']}".encode(), hashlib.sha256).hexdigest()
+		want = hmac.new(b"k" * 64, f"billing:{q['site']}:{q['exp']}:{q['rooms']}".encode(), hashlib.sha256).hexdigest()
 		self.assertEqual(q["sig"], want)
 
 	def test_staff_cannot_open_billing(self):
@@ -74,3 +74,80 @@ class TestBillingLink(UnitTestCase):
 		with patch.dict(frappe.conf, {"nexus_status": "active", "nexus_max_rooms": 0}), \
 				patch.object(frappe.db, "count", return_value=500):
 			subscription.check_room_limit(None)  # 0 = unlimited
+
+
+class TestPlanFeatures(UnitTestCase):
+	STARTER = {"nexus_status": "active", "nexus_features": "none"}
+
+	def setUp(self):
+		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		self.request("/api/method/kamra.pos.create_order")
+
+	def request(self, path):
+		frappe.local.request = frappe._dict(path=path)
+
+	def endpoint(self, module, name):
+		def fn():
+			return "ran"
+		fn.__module__, fn.__name__ = f"kamra.{module}", name
+		return fn
+
+	def allowed(self, module, name):
+		try:
+			subscription.check_endpoint(self.endpoint(module, name))
+			return True
+		except frappe.PermissionError:
+			return False
+
+	def test_trial_self_hosted_and_old_configs_have_everything(self):
+		for conf in ({"nexus_features": "none"}, {"nexus_status": "trial", "nexus_features": "all"},
+		             {"nexus_status": "active", "nexus_features": ""}):
+			with patch.dict(frappe.conf, {"nexus_status": None, **conf}):
+				self.assertEqual(subscription.locked_features(), [])
+
+	def test_starter_is_refused_but_core_works(self):
+		with patch.dict(frappe.conf, self.STARTER):
+			self.assertFalse(self.allowed("pos", "create_order"))
+			self.assertFalse(self.allowed("banquet", "create_function"))
+			self.assertFalse(self.allowed("custom_reports", "save_custom_report"))
+			self.assertTrue(self.allowed("custom_reports", "run_report_pack"))
+			self.assertTrue(self.allowed("api", "create_booking"))
+			self.assertTrue(self.allowed("rates", "set_room_rate"))
+
+	def test_open_work_can_be_finished_after_a_downgrade(self):
+		with patch.dict(frappe.conf, self.STARTER):
+			self.assertTrue(self.allowed("pos", "pay_order"))
+			self.assertTrue(self.allowed("laundry", "deliver_laundry"))
+
+	def test_growth_has_its_features_only(self):
+		with patch.dict(frappe.conf, {"nexus_status": "active", "nexus_features": "pos,laundry"}):
+			self.assertTrue(self.allowed("pos", "create_order"))
+			self.assertFalse(self.allowed("inventory", "receive_stock"))
+
+	def test_background_jobs_are_never_stopped(self):
+		frappe.local.request = None
+		with patch.dict(frappe.conf, self.STARTER):
+			self.assertTrue(self.allowed("tickets", "create_ticket"))
+
+	def test_document_api_cannot_go_around_the_lock(self):
+		season = frappe._dict(doctype="Season")
+		with patch.dict(frappe.conf, self.STARTER):
+			self.request("/api/resource/Season")
+			self.assertRaises(frappe.PermissionError, subscription.check_doctype, season)
+			self.request("/api/method/kamra.rates.set_room_rate")  # stored as a Season
+			subscription.check_doctype(season)
+
+	def test_every_locked_name_exists(self):
+		"""A renamed module or endpoint must not silently open a lock."""
+		for module in subscription.MODULE_FEATURE:
+			frappe.get_module(f"kamra.{module}")
+		for name in [*subscription.ENDPOINT_FEATURE, *subscription.ALWAYS_OPEN]:
+			self.assertTrue(callable(frappe.get_attr(f"kamra.{name}")), name)
+		for doctype in subscription.DOCTYPE_FEATURE:
+			self.assertTrue(frappe.db.exists("DocType", doctype), doctype)
+
+	def test_a_real_endpoint_is_locked_through_its_guard(self):
+		from kamra import pos
+		with patch.dict(frappe.conf, self.STARTER):
+			with self.assertRaisesRegex(frappe.PermissionError, "not in your plan"):
+				pos.kitchen_queue("any-property")

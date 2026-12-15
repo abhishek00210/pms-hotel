@@ -14,6 +14,7 @@ export interface PlanState {
   trial_ends?: string | null
   choose_plan_url?: string
   can_manage?: boolean
+  locked?: string[]
 }
 
 export default function PlanBanner() {
@@ -27,6 +28,8 @@ export default function PlanBanner() {
         .then((s) => {
           planFlags.readOnly = s.read_only
           planFlags.manage = !!(s.hosted && s.can_manage)
+          planFlags.locked = s.locked ?? []
+          window.dispatchEvent(new Event("nexus:plan"))
           if (alive) setPlan(s)
         })
         .catch(() => undefined)

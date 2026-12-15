@@ -471,6 +471,11 @@ class PermRoles(Set):
 		return f"PermRoles({self.doctype!r}, {self.ptype!r})"
 
 
+def _enforce_plan(fn) -> None:
+	from kamra.subscription import check_endpoint
+	check_endpoint(fn)
+
+
 def require_perm(doctype: str, ptype: str, scope: dict | None = None):
 	"""Allow a whitelisted action to whoever holds permission `ptype` on
 	`doctype` - Frappe's own role permissions (DocPerm / Custom DocPerm),
@@ -501,6 +506,7 @@ def require_perm(doctype: str, ptype: str, scope: dict | None = None):
 					if shown else "Not permitted - needs IT (System Manager).",
 					frappe.PermissionError)
 			_enforce_property_scope(fn, args, kwargs, scope)
+			_enforce_plan(fn)
 			return fn(*args, **kwargs)
 		guarded._kamra_perm = (doctype, ptype)
 		# introspectable RBAC: Kamra Agent filters its tool list by this
@@ -540,6 +546,7 @@ def require_roles(*roles, scope: dict | None = None):
 					if roles else "Not permitted - needs Hotel Admin.",
 					frappe.PermissionError)
 			_enforce_property_scope(fn, args, kwargs, scope)
+			_enforce_plan(fn)
 			return fn(*args, **kwargs)
 		# introspectable RBAC: Kamra Agent filters its tool list by this
 		guarded._kamra_roles = allowed
